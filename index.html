@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DrinkUp</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#cbe7f7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="DrinkUp">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: freundlich, ruhig, wenig Text – eine App, die man im Vorbeigehen bedient
+   IDEA: ein Wassertropfen, der sich im Laufe des Tages füllt
+   PICTURE: großer Tropfen mit Wellen-Füllstand, darunter drei Gläser zum Antippen
+   COLOUR and TYPE: Pastellblau als Fläche, tiefes Wasserblau für Text, warmes Kaffeebraun als Akzent; Nunito
+   LAYOUT: App im Handyformat, daneben (breit) die Rechenlogik fürs Team; mobil untereinander */
+:root{color-scheme:light dark;
+--bg:light-dark(#e3f2fb,#0d1b26);--band:light-dark(#cbe7f7,#13293a);
+--panel:light-dark(#ffffff,#142a3a);--panel2:light-dark(#f1f8fd,#1a3447);
+--ink:light-dark(#12324a,#e3f1fa);--soft:light-dark(#567489,#9dbbce);
+--water:light-dark(#8fcdf0,#6db4dd);--water2:light-dark(#bfe3f8,#3b7ea6);
+--deep:light-dark(#2a78ad,#9ad4f3);--line:light-dark(#d5e9f5,#24455c);
+--warm:light-dark(#b9785a,#e0a789);--tea:light-dark(#8fb573,#a9cf8c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--deep);outline-offset:2px}
+.sea{position:absolute;inset:0 0 auto 0;height:300px;background:var(--band);z-index:-1}
+.sea svg{position:absolute;bottom:-1px;left:0;width:100%;height:60px}
+.wrap{display:grid;grid-template-columns:minmax(0,420px);gap:48px;justify-content:center;align-items:start;padding:40px max(4vw,16px) 64px;position:relative}
+@media(max-width:920px){.wrap{grid-template-columns:minmax(0,440px);gap:32px}}
+@media(max-width:480px){.wrap{padding:0 0 48px}.app{border-radius:0!important;box-shadow:none!important}}
+.app{background:var(--panel);border-radius:34px;box-shadow:0 24px 60px -20px rgba(30,90,140,.35);overflow:hidden;position:relative}
+.top{display:flex;justify-content:space-between;align-items:center;padding:20px 22px 4px}
+.logo{font-weight:800;font-size:26px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+.logo svg{width:24px;height:28px}
+.date{color:var(--soft);font-size:14px}
+.view{padding:8px 22px 22px}
+.view[hidden]{display:none}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:8px}
+.drop{width:100%;max-width:190px;justify-self:center}
+.pct{font-size:clamp(44px,12vw,60px);font-weight:800;line-height:1;color:var(--deep)}
+.of{color:var(--soft);font-size:15px;margin-top:6px}
+.of b{color:var(--ink)}
+.bar{height:14px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);overflow:hidden;margin:18px 0 6px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--water2),var(--water));border-radius:99px;transition:width .6s}
+.barl{display:flex;justify-content:space-between;font-size:13px;color:var(--soft)}
+h2{font-size:17px;margin:22px 0 10px}
+.glasses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.gl{background:var(--panel2);border:1px solid var(--line);border-radius:20px;padding:12px 4px 10px;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:44px;transition:transform .15s}
+.gl:active{transform:scale(.95)}
+.gl svg{height:56px;width:44px}
+.gl b{font-size:17px}
+.other{background:var(--panel2);border:1px solid var(--line);border-radius:20px;padding:12px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+.seg button,.chips button{border:1px solid var(--line);background:var(--panel);border-radius:14px;min-height:44px;font-weight:700}
+.seg button[aria-pressed=true]{background:var(--warm);border-color:var(--warm);color:#fff}
+.seg #sTee[aria-pressed=true]{background:var(--tea);border-color:var(--tea);color:#14301a}
+.chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.note{font-size:13px;color:var(--soft);margin:8px 0 0}
+.today{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.tog{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:8px 12px;min-height:52px;font-size:15px}
+.step{display:flex;align-items:center;gap:6px}
+.step button{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--panel);font-weight:800}
+.sw{appearance:none;width:46px;height:28px;border-radius:99px;background:var(--line);position:relative;cursor:pointer;flex:none;margin:0}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.sw:checked{background:var(--water)}.sw:checked::after{left:21px}
+.log{list-style:none;margin:0;padding:0}
+.log li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.log li:last-child{border:0}
+.log .t{color:var(--soft);width:44px;font-variant-numeric:tabular-nums}
+.log .k{flex:1}
+.log .m{font-weight:700;white-space:nowrap}
+.log button{border:0;background:none;color:var(--soft);width:36px;height:36px;border-radius:50%;font-size:20px;line-height:1}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--water);flex:none}.dot.w{background:var(--warm)}.dot.t{background:var(--tea)}
+.extra{display:grid;gap:4px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:15px;color:var(--soft)}
+.extra span{display:flex;align-items:center;gap:8px}.extra b{color:var(--ink);margin-left:auto;white-space:nowrap}
+.extra .dot{display:inline-block}
+.extra .tot{color:var(--ink);font-weight:800;padding-top:4px;border-top:1px dashed var(--line)}
+.field{display:grid;gap:4px;margin-bottom:14px}
+.field label{font-weight:700;font-size:15px}
+.field input,.field select{min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--panel2);padding:0 14px;font-size:16px;width:100%}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.goalbox{background:var(--panel2);border:1px solid var(--line);border-radius:20px;padding:14px 16px;margin-top:4px}
+.goalbox b{font-size:28px;color:var(--deep)}
+.times{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:6px}
+.times span{text-align:center;padding:6px 0;border-radius:10px;background:var(--panel2);border:1px solid var(--line);font-size:14px;font-variant-numeric:tabular-nums}
+.times .past{opacity:.45}.times .next{background:var(--water);border-color:var(--water);color:#0d2a3d;font-weight:800}
+.btn{width:100%;min-height:48px;border-radius:16px;border:0;background:var(--deep);color:var(--panel);font-weight:800;margin-top:14px}
+.btn.ghost{background:none;border:1px solid var(--line);color:var(--ink)}
+.nav{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);background:var(--panel)}
+.nav button{border:0;background:none;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;font-weight:700;color:var(--soft)}
+.nav button svg{width:22px;height:22px}
+.nav button[aria-current=true]{color:var(--deep)}
+.toast{position:absolute;left:12px;right:12px;top:12px;background:var(--deep);color:var(--panel);border-radius:20px;padding:14px 48px 14px 16px;box-shadow:0 12px 30px -8px rgba(0,0,0,.35);transform:translateY(-140%);transition:transform .35s;z-index:5;font-size:15px}
+.toast.on{transform:none}
+.toast b{display:block;font-size:16px}
+.toast button{position:absolute;right:8px;top:8px;width:36px;height:36px;border:0;border-radius:50%;background:rgba(255,255,255,.15);color:inherit;font-size:18px}
+.info h1{font-size:clamp(32px,4.4vw,44px);line-height:1.05;margin:0 0 12px;text-wrap:balance}
+.info>p{color:var(--soft);max-width:60ch;margin:0 0 20px}
+.card{background:var(--panel);border-radius:24px;padding:18px 20px;margin-bottom:16px;border:1px solid var(--line)}
+.card h3{margin:0 0 10px;font-size:17px}
+.calc{width:100%;border-collapse:collapse;font-size:15px}
+.calc td{padding:8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.calc td:last-child{text-align:right;font-weight:700;white-space:nowrap;padding-left:12px}
+.calc small{display:block;color:var(--soft);font-size:13px}
+.calc tr.sum td{border:0;font-size:17px;color:var(--deep);font-weight:800}
+.tag{display:inline-block;font-size:12px;font-weight:800;padding:1px 8px;border-radius:99px;background:var(--water2);color:var(--ink);margin-left:4px}
+.tag.a{background:light-dark(#f4dccd,#5a3a2b)}
+.card ul{margin:0;padding-left:18px;color:var(--soft);font-size:15px}
+.wv{animation:wave 4s linear infinite}.wv2{animation:wave 6.5s linear infinite reverse}
+@keyframes wave{to{transform:translateX(-100px)}}
+.lvl{transition:transform .9s cubic-bezier(.3,.7,.3,1)}
+@media(prefers-reduced-motion:reduce){.wv,.wv2{animation:none}.lvl,.bar i,.toast{transition:none}}
+</style>
+</head>
+<body>
+<div class="sea"><svg viewBox="0 0 1200 60" preserveAspectRatio="none"><path d="M0 30 Q150 0 300 30 T600 30 T900 30 T1200 30 V60 H0Z" fill="var(--bg)"/></svg></div>
+<div class="wrap">
+
+<main class="app" aria-label="DrinkUp App">
+  <div class="toast" id="toast" role="status"><b>Zeit für ein Glas Wasser</b><span id="toastTxt"></span><button id="toastX" aria-label="Schließen">×</button></div>
+  <div class="top">
+    <div class="logo"><svg viewBox="0 0 24 28"><path d="M12 1C12 1 2 12 2 18a10 10 0 0 0 20 0C22 12 12 1 12 1Z" fill="var(--water)"/><path d="M7 18a5 5 0 0 0 5 5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>DrinkUp</div>
+    <div class="date" id="date"></div>
+  </div>
+
+  <section class="view" id="v-heute">
+    <div class="hero">
+      <svg class="drop" viewBox="0 0 200 230" aria-hidden="true">
+        <defs><clipPath id="dc"><path d="M100 8C100 8 28 92 28 148a72 72 0 0 0 144 0C172 92 100 8 100 8Z"/></clipPath></defs>
+        <path d="M100 8C100 8 28 92 28 148a72 72 0 0 0 144 0C172 92 100 8 100 8Z" fill="var(--panel2)" stroke="var(--line)" stroke-width="3"/>
+        <g clip-path="url(#dc)">
+          <g class="lvl" id="lvl" style="transform:translateY(220px)">
+            <g class="wv2"><path d="M0 8 Q25 0 50 8 T100 8 T150 8 T200 8 T250 8 T300 8 T350 8 T400 8 V260 H0Z" fill="var(--water2)"/></g>
+            <g class="wv"><path d="M0 14 Q25 4 50 14 T100 14 T150 14 T200 14 T250 14 T300 14 T350 14 T400 14 V260 H0Z" fill="var(--water)"/></g>
+          </g>
+        </g>
+        <ellipse cx="74" cy="120" rx="8" ry="16" fill="#fff" opacity=".55" transform="rotate(20 74 120)"/>
+      </svg>
+      <div>
+        <div class="pct" id="pct">0 %</div>
+        <div class="of"><b id="drunk">0 ml</b> von <span id="goal">0 ml</span> Wasser</div>
+        <div class="of" id="rest"></div>
+        <div class="extra"><span><i class="dot w"></i>Kaffee <b id="kSum">0 ml</b></span><span><i class="dot t"></i>Tee <b id="tSum">0 ml</b></span><span class="tot">Gesamt <b id="allSum">0 ml</b></span></div>
+      </div>
+    </div>
+    <div class="bar" role="progressbar" aria-label="Tagesziel Wasser" aria-valuemin="0" aria-valuemax="100" id="barw"><i id="bar"></i></div>
+    <div class="barl"><span>0 %</span><span>50 %</span><span>100 %</span></div>
+
+    <h2>Wasser hinzufügen</h2>
+    <div class="glasses" id="glasses"></div>
+
+    <h2>Kaffee oder Tee</h2>
+    <div class="other">
+      <div class="seg"><button id="sKaffee" aria-pressed="true">Kaffee</button><button id="sTee" aria-pressed="false">Tee</button></div>
+      <div class="chips" id="chips"></div>
+      <p class="note" id="otherSum"></p>
+    </div>
+
+    <h2>Heute</h2>
+    <div class="today">
+      <div class="tog"><span>Training</span><span class="step"><button id="spM" aria-label="Weniger Training">−</button><b id="sport">0 min</b><button id="spP" aria-label="Mehr Training">+</button></span></div>
+      <label class="tog" for="heat"><span>Hitzetag</span><input type="checkbox" class="sw" id="heat"></label>
+    </div>
+
+    <h2>Getrunken</h2>
+    <ul class="log" id="log"></ul>
+    <p class="note" id="sample"></p>
+  </section>
+
+  <section class="view" id="v-profil" hidden>
+    <p class="goalbox" id="welcome" hidden style="margin-top:12px">Willkommen bei DrinkUp. Trag kurz Gewicht und Alter ein – daraus berechnen wir dein Tagesziel.</p>
+    <h2>Dein Profil</h2>
+    <div class="row2">
+      <div class="field"><label for="kg">Gewicht (kg)</label><input id="kg" type="number" inputmode="numeric" min="35" max="250"></div>
+      <div class="field"><label for="age">Alter</label><input id="age" type="number" inputmode="numeric" min="18" max="110"></div>
+    </div>
+    <div class="field"><label for="preg">Schwangerschaft / Stillzeit</label>
+      <select id="preg"><option value="nein">Trifft nicht zu</option><option value="schwanger">Schwanger</option><option value="stillend">Stillend</option></select></div>
+    <label class="tog" for="job" style="margin-bottom:14px"><span>Körperlich anstrengender Beruf<br><small style="color:var(--soft)">z. B. Bau, Pflege, Gastronomie</small></span><input type="checkbox" class="sw" id="job"></label>
+    <div class="goalbox">Dein Tagesziel Wasser<br><b id="goal2"></b></div>
+    <p class="note">DrinkUp ist für Erwachsene ab 18 Jahren. Bei Herz- oder Nierenerkrankungen kann eine ärztlich festgelegte Trinkmenge gelten – sie geht immer vor.</p>
+  </section>
+
+  <section class="view" id="v-erinnerung" hidden>
+    <h2>Erinnerungen</h2>
+    <label class="tog" for="remOn" style="margin-bottom:14px"><span>Stündlich erinnern</span><input type="checkbox" class="sw" id="remOn"></label>
+    <div class="row2">
+      <div class="field"><label for="rs">Start</label><input id="rs" type="time" step="3600"></div>
+      <div class="field"><label for="re">Ende</label><input id="re" type="time" step="3600"></div>
+    </div>
+    <h2>Heute erinnert DrinkUp um</h2>
+    <div class="times" id="times"></div>
+    <button class="btn" id="notif">Benachrichtigungen erlauben</button>
+    <button class="btn ghost" id="test">Test-Erinnerung anzeigen</button>
+    <button class="btn ghost" id="clear">Heutige Einträge löschen</button>
+    <p class="note">Der Tag wird um Mitternacht automatisch auf 0 gesetzt. Erinnerungen kommen, solange DrinkUp geöffnet ist oder im Hintergrund läuft. Wird die App ganz geschlossen, pausieren sie.</p>
+  </section>
+
+  <nav class="nav" aria-label="Bereiche">
+    <button data-v="heute" aria-current="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2s-7 8-7 13a7 7 0 0 0 14 0c0-5-7-13-7-13Z"/></svg>Heute</button>
+    <button data-v="profil"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0Z"/></svg>Profil</button>
+    <button data-v="erinnerung"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 22a2.5 2.5 0 0 0 2.5-2.5h-5A2.5 2.5 0 0 0 12 22Zm7-6V11a7 7 0 0 0-5.5-6.8V3a1.5 1.5 0 0 0-3 0v1.2A7 7 0 0 0 5 11v5l-2 2v1h18v-1Z"/></svg>Erinnerung</button>
+  </nav>
+</main>
+
+</div>
+
+<script>
+{
+const KEY='drinkup-v1';
+const today=()=>new Date().toLocaleDateString('sv');
+const now=()=>new Date().toTimeString().slice(0,5);
+const fmt=n=>n.toLocaleString('de-DE')+' ml';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+
+const sample=()=>({date:today(),sport:0,heat:false,entries:[]});
+let S={profile:{kg:65,age:30,preg:'nein',job:false},rem:{on:true,start:'06:00',end:'20:00'},day:sample(),shown:''};
+let first=true;try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&r.profile){S=Object.assign(S,r);first=false}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+const resetIfNewDay=()=>{if(S.day.date!==today()){S.day={date:today(),sport:0,heat:false,entries:[]};save();render()}};
+
+const r50=n=>Math.ceil(n/50)*50;
+/* D-A-CH 2018: Getränke-Richtwert (ml/Tag), ml/kg (Getränke + feste Nahrung), Getränkeanteil daran */
+function ref(p){
+  if(p.preg==='stillend')return{g:'Stillende',drink:1710,f:45,share:1710/2710};
+  if(p.preg==='schwanger')return{g:'Schwangere',drink:1470,f:35,share:1470/2360};
+  if(p.age<25)return{g:'19–24 Jahre',drink:1470,f:35,share:1470/2360};
+  if(p.age<51)return{g:'25–50 Jahre',drink:1410,f:35,share:1410/2270};
+  if(p.age<65)return{g:'51–64 Jahre',drink:1230,f:30,share:1230/1970};
+  return{g:'ab 65 Jahre',drink:1310,f:30,share:1310/1990};
+}
+function parts(){
+  const p=S.profile,f=p.preg==='stillend'?45:p.age>=51?30:35,list=[];
+  const why=p.preg==='stillend'?'Stillende':p.age>=51?'ab 51 Jahre':'bis 50 Jahre';
+  list.push(['Grundbedarf',`Faustformel Gesamtwasser: ${f} ml × ${p.kg} kg (${why})`,r50(f*p.kg),'']);
+  if(p.job)list.push(['Anstrengender Beruf','pauschal',500,'a']);
+  if(S.day.sport)list.push(['Training heute',`${S.day.sport} min × 500 ml pro Stunde`,r50(S.day.sport/60*500),'a']);
+  if(S.day.heat)list.push(['Hitzetag','pauschal',500,'a']);
+  return list;
+}
+const goal=()=>parts().reduce((a,b)=>a+b[2],0);
+const sum=k=>S.day.entries.filter(e=>k?e.k===k:e.k==='Wasser').reduce((a,e)=>a+e.ml,0);
+
+const glassSvg=h=>`<svg viewBox="0 0 44 56"><path d="M6 4h32l-4 48H10Z" fill="var(--panel)" stroke="var(--water)" stroke-width="2.5" stroke-linejoin="round"/><path d="M${6+3.6*(1-h)} ${52-48*h}h${32-7.2*(1-h)}L34 52H10Z" fill="var(--water)" opacity=".85"/></svg>`;
+$('glasses').innerHTML=[100,200,300].map((ml,i)=>`<button class="gl" data-ml="${ml}" aria-label="${ml} ml Wasser hinzufügen">${glassSvg([.35,.6,.88][i])}<b>${ml} ml</b></button>`).join('');
+let other='Kaffee';
+$('chips').innerHTML=[100,200,300].map(ml=>`<button data-o="${ml}">+${ml} ml</button>`).join('');
+
+function render(){
+  const g=goal(),w=sum(),p=g?Math.round(w/g*100):0;
+  $('date').textContent=new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
+  $('pct').textContent=p+' %';$('drunk').textContent=fmt(w);$('goal').textContent=fmt(g);$('goal2').textContent=fmt(g);
+  $('rest').textContent=w>=g?'Tagesziel erreicht':'Noch '+fmt(g-w);
+  $('bar').style.width=Math.min(p,100)+'%';$('barw').setAttribute('aria-valuenow',Math.min(p,100));
+  $('lvl').style.transform=`translate(0,${220-Math.min(p,100)/100*214}px)`;
+  const k=sum('Kaffee'),t=sum('Tee');
+  $('kSum').textContent=fmt(k);$('tSum').textContent=fmt(t);$('allSum').textContent=fmt(w+k+t);
+  $('otherSum').textContent='Kaffee und Tee zählen nicht zum Wasserziel.';
+  $('sKaffee').setAttribute('aria-pressed',other==='Kaffee');$('sTee').setAttribute('aria-pressed',other==='Tee');
+  $('sport').textContent=S.day.sport+' min';$('heat').checked=S.day.heat;
+  const es=[...S.day.entries].map((e,i)=>({...e,i})).reverse();
+  $('log').innerHTML=es.length?es.map(e=>`<li><span class="dot ${e.k==='Kaffee'?'w':e.k==='Tee'?'t':''}"></span><span class="t">${esc(e.t)}</span><span class="k">${esc(e.k)}</span><span class="m">${fmt(e.ml)}</span><button data-del="${e.i}" aria-label="Eintrag löschen">×</button></li>`).join(''):'<li><span class="k" style="color:var(--soft)">Noch nichts getrunken – tipp auf ein Glas.</span></li>';
+  $('sample').textContent=S.day.sample?'Beispieleinträge zum Ausprobieren – unter „Erinnerung“ kannst du sie löschen.':'';
+  const pr=S.profile;$('kg').value=pr.kg;$('age').value=pr.age;$('preg').value=pr.preg;$('job').checked=pr.job;
+  $('remOn').checked=S.rem.on;$('rs').value=S.rem.start;$('re').value=S.rem.end;
+  const ts=times(),n=now(),nx=ts.find(x=>x>n);
+  $('times').innerHTML=S.rem.on&&ts.length?ts.map(x=>`<span class="${x<=n?'past':x===nx?'next':''}">${x}</span>`).join(''):'<span style="grid-column:1/-1">Erinnerungen sind aus</span>';
+  $('calc').innerHTML=parts().map(r=>`<tr><td>${esc(r[0])}${r[3]?'<span class="tag a">Annahme</span>':''}<small>${esc(r[1])}</small></td><td>${r[0]==='Grundbedarf'?'':'+ '}${fmt(r[2])}</td></tr>`).join('')+`<tr class="sum"><td>Tagesziel Wasser</td><td>${fmt(g)}</td></tr>`;
+}
+function times(){
+  const h=s=>parseInt(s.slice(0,2),10),a=h(S.rem.start),b=h(S.rem.end),o=[];
+  for(let i=a;i<=b;i++)o.push(String(i).padStart(2,'0')+':00');return o;
+}
+function add(k,ml){if(S.day.sample){S.day.sample=false}S.day.entries.push({t:now(),k,ml});save();render()}
+
+$('glasses').addEventListener('click',e=>{const b=e.target.closest('[data-ml]');if(b)add('Wasser',+b.dataset.ml)});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(b)add(other,+b.dataset.o)});
+$('sKaffee').onclick=()=>{other='Kaffee';render()};$('sTee').onclick=()=>{other='Tee';render()};
+$('log').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b){S.day.entries.splice(+b.dataset.del,1);save();render()}});
+$('spP').onclick=()=>{S.day.sport=Math.min(S.day.sport+15,300);save();render()};
+$('spM').onclick=()=>{S.day.sport=Math.max(S.day.sport-15,0);save();render()};
+$('heat').onchange=e=>{S.day.heat=e.target.checked;save();render()};
+const num=(v,lo,hi,d)=>{v=parseInt(v,10);return isNaN(v)?d:Math.min(hi,Math.max(lo,v))};
+$('kg').onchange=e=>{S.profile.kg=num(e.target.value,35,250,65);save();render()};
+$('age').onchange=e=>{S.profile.age=num(e.target.value,18,110,30);save();render()};
+$('preg').onchange=e=>{S.profile.preg=e.target.value;save();render()};
+$('job').onchange=e=>{S.profile.job=e.target.checked;save();render()};
+$('remOn').onchange=e=>{S.rem.on=e.target.checked;save();render()};
+const hh=v=>(v||'00:00').slice(0,2)+':00';
+$('rs').onchange=e=>{S.rem.start=hh(e.target.value);if(S.rem.start>S.rem.end)S.rem.end=S.rem.start;save();render()};
+$('re').onchange=e=>{S.rem.end=hh(e.target.value);if(S.rem.end<S.rem.start)S.rem.start=S.rem.end;save();render()};
+$('clear').onclick=()=>{S.day={date:today(),sport:0,heat:false,entries:[]};save();render();go('heute')};
+
+let tt;
+function toast(){const r=goal()-sum();$('toastTxt').textContent=r>0?`Noch ${fmt(r)} bis zu deinem Tagesziel.`:'Tagesziel erreicht – weiter so.';$('toast').classList.add('on');if(window.Notification&&Notification.permission==='granted'&&navigator.serviceWorker)navigator.serviceWorker.ready.then(r=>r.showNotification('Zeit für ein Glas Wasser',{body:$('toastTxt').textContent,icon:'icon-192.png',tag:'drinkup'})).catch(()=>{});clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),8000)}
+$('toastX').onclick=()=>$('toast').classList.remove('on');
+$('test').onclick=toast;
+setInterval(()=>{resetIfNewDay();const n=now(),k=today()+n;if(S.rem.on&&times().includes(n)&&S.shown!==k){S.shown=k;save();toast()}render()},20000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)resetIfNewDay()});
+
+function go(v){document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-'+v);document.querySelectorAll('.nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v))}
+document.querySelector('.nav').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)go(b.dataset.v)});
+
+resetIfNewDay();render();
+if(first){go('profil');$('welcome').hidden=false}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+const np=()=>{const ok=window.Notification&&Notification.permission==='granted';$('notif').textContent=ok?'Benachrichtigungen sind erlaubt':'Benachrichtigungen erlauben';$('notif').disabled=ok||!window.Notification};
+$('notif').onclick=()=>{if(window.Notification)Notification.requestPermission().then(np)};np();
+}
+</script>
+</body>
+</html>
